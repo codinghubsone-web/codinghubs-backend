@@ -1,10 +1,13 @@
-const fs = require('fs');
-const path = require('path');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const ApiResponse = require('../utils/ApiResponse');
 const { galleryService } = require('../services');
-const { galleryDir } = require('../middlewares/upload.middleware');
+const {
+    uploadToCloudinary,
+    deleteFromCloudinary,
+    deleteLocalFile,
+    resolveMulterPath,
+} = require('../utils/cloudinary');
 
 function toGallery(item) {
     const data = typeof item.toObject === 'function' ? item.toObject() : item;
@@ -15,26 +18,25 @@ function toGallery(item) {
     };
 }
 
-function removeGalleryFile(imagePath) {
-    if (!imagePath || !imagePath.startsWith('/uploads/gallery/')) return;
-    const filename = path.basename(imagePath);
-    const fullPath = path.join(galleryDir, filename);
-    fs.unlink(fullPath, () => {});
-}
-
 const createGallery = asyncHandler(async (req, res) => {
     if (!req.file) {
         throw new ApiError(400, 'Gallery image is required');
     }
-    const image = `/uploads/gallery/${req.file.filename}`;
+
+    const localPath = resolveMulterPath(req.file);
+    let imageUrl = '';
+
     try {
+        const uploaded = await uploadToCloudinary(localPath, 'coding-hubs/gallery');
+        imageUrl = uploaded.url;
         const item = await galleryService.createGallery({
             title: String(req.body.title || '').trim(),
-            image,
+            image: imageUrl,
         });
         res.status(201).json(new ApiResponse(201, { gallery: toGallery(item) }, 'Gallery image added successfully'));
     } catch (error) {
-        removeGalleryFile(image);
+        deleteLocalFile(localPath);
+        if (imageUrl) await deleteFromCloudinary(imageUrl);
         throw error;
     }
 });
@@ -60,24 +62,32 @@ const updateGallery = asyncHandler(async (req, res) => {
     const payload = {
         title: String(req.body.title || '').trim(),
     };
-    if (req.file) {
-        payload.image = `/uploads/gallery/${req.file.filename}`;
-    }
+
+    const localPath = resolveMulterPath(req.file);
+    let imageUrl = '';
+
     try {
+        if (req.file) {
+            const uploaded = await uploadToCloudinary(localPath, 'coding-hubs/gallery');
+            imageUrl = uploaded.url;
+            payload.image = imageUrl;
+        }
+
         const item = await galleryService.updateGallery(req.params.id, payload);
         if (payload.image && existing.image && existing.image !== payload.image) {
-            removeGalleryFile(existing.image);
+            await deleteFromCloudinary(existing.image);
         }
         res.status(200).json(new ApiResponse(200, { gallery: toGallery(item) }, 'Gallery image updated successfully'));
     } catch (error) {
-        if (payload.image) removeGalleryFile(payload.image);
+        deleteLocalFile(localPath);
+        if (imageUrl) await deleteFromCloudinary(imageUrl);
         throw error;
     }
 });
 
 const deleteGallery = asyncHandler(async (req, res) => {
     const item = await galleryService.deleteGallery(req.params.id);
-    removeGalleryFile(item.image);
+    await deleteFromCloudinary(item.image);
     res.status(200).json(new ApiResponse(200, null, 'Gallery image deleted successfully'));
 });
 

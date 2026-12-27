@@ -146,13 +146,19 @@ vite.config.ts.timestamp-*
 # Turbo Repo
 .turbo
 
-# Uploaded avatars
+# Temp uploads (Cloudinary pipeline)
+public/uploads/temp/*
+!public/uploads/temp/.gitkeep
+
+# Legacy local upload dirs
 public/uploads/avatars/*
 !public/uploads/avatars/.gitkeep
-
-# Uploaded gallery images
 public/uploads/gallery/*
 !public/uploads/gallery/.gitkeep
+public/uploads/about/*
+!public/uploads/about/.gitkeep
+public/uploads/home/*
+!public/uploads/home/.gitkeep
 
 .env
 .env*

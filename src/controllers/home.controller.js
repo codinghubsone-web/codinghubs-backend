@@ -1,9 +1,12 @@
-const fs = require('fs');
-const path = require('path');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiResponse = require('../utils/ApiResponse');
 const { homeService } = require('../services');
-const { homeDir } = require('../middlewares/upload.middleware');
+const {
+    uploadToCloudinary,
+    deleteFromCloudinary,
+    deleteLocalFile,
+    resolveMulterPath,
+} = require('../utils/cloudinary');
 
 function toHome(home) {
     const data = typeof home.toObject === 'function' ? home.toObject() : home;
@@ -28,13 +31,6 @@ function toHome(home) {
     };
 }
 
-function removeHomeFile(imagePath) {
-    if (!imagePath || !imagePath.startsWith('/uploads/home/')) return;
-    const filename = path.basename(imagePath);
-    const fullPath = path.join(homeDir, filename);
-    fs.unlink(fullPath, () => {});
-}
-
 const getHome = asyncHandler(async (_req, res) => {
     const home = await homeService.getHome();
     res.status(200).json(new ApiResponse(200, { home: toHome(home) }, 'Home content fetched successfully'));
@@ -43,28 +39,36 @@ const getHome = asyncHandler(async (_req, res) => {
 const updateHome = asyncHandler(async (req, res) => {
     const existing = await homeService.getHome();
     const payload = { ...req.body };
-    const uploaded = [];
-
-    if (req.files?.logo?.[0]) {
-        payload.logo = `/uploads/home/${req.files.logo[0].filename}`;
-        uploaded.push(payload.logo);
-    }
-    if (req.files?.heroImage?.[0]) {
-        payload.heroImage = `/uploads/home/${req.files.heroImage[0].filename}`;
-        uploaded.push(payload.heroImage);
-    }
+    const localPaths = [];
+    const uploadedUrls = [];
 
     try {
+        if (req.files?.logo?.[0]) {
+            const localPath = resolveMulterPath(req.files.logo[0]);
+            localPaths.push(localPath);
+            const uploaded = await uploadToCloudinary(localPath, 'coding-hubs/home');
+            payload.logo = uploaded.url;
+            uploadedUrls.push(uploaded.url);
+        }
+        if (req.files?.heroImage?.[0]) {
+            const localPath = resolveMulterPath(req.files.heroImage[0]);
+            localPaths.push(localPath);
+            const uploaded = await uploadToCloudinary(localPath, 'coding-hubs/home');
+            payload.heroImage = uploaded.url;
+            uploadedUrls.push(uploaded.url);
+        }
+
         const home = await homeService.updateHome(payload);
         if (payload.logo && existing.logo && existing.logo !== payload.logo) {
-            removeHomeFile(existing.logo);
+            await deleteFromCloudinary(existing.logo);
         }
         if (payload.heroImage && existing.heroImage && existing.heroImage !== payload.heroImage) {
-            removeHomeFile(existing.heroImage);
+            await deleteFromCloudinary(existing.heroImage);
         }
         res.status(200).json(new ApiResponse(200, { home: toHome(home) }, 'Home content updated successfully'));
     } catch (error) {
-        uploaded.forEach(removeHomeFile);
+        localPaths.forEach(deleteLocalFile);
+        await Promise.all(uploadedUrls.map((url) => deleteFromCloudinary(url)));
         throw error;
     }
 });

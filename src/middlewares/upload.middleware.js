@@ -3,14 +3,9 @@ const path = require('path');
 const multer = require('multer');
 const ApiError = require('../utils/ApiError');
 
-const avatarDir = path.join(__dirname, '../../public/uploads/avatars');
-const galleryDir = path.join(__dirname, '../../public/uploads/gallery');
-const aboutDir = path.join(__dirname, '../../public/uploads/about');
-const homeDir = path.join(__dirname, '../../public/uploads/home');
-fs.mkdirSync(avatarDir, { recursive: true });
-fs.mkdirSync(galleryDir, { recursive: true });
-fs.mkdirSync(aboutDir, { recursive: true });
-fs.mkdirSync(homeDir, { recursive: true });
+// Temp local storage — files are uploaded to Cloudinary then deleted.
+const tempUploadDir = path.join(__dirname, '../../public/uploads/temp');
+fs.mkdirSync(tempUploadDir, { recursive: true });
 
 function handleMulterError(err, label, maxBytes, next) {
     if (!err) return next();
@@ -23,17 +18,19 @@ function handleMulterError(err, label, maxBytes, next) {
     next(err);
 }
 
-function createImageUpload({ directory, field, maxBytes, label }) {
-    const storage = multer.diskStorage({
-        destination: (_req, _file, cb) => cb(null, directory),
+function createDiskStorage() {
+    return multer.diskStorage({
+        destination: (_req, _file, cb) => cb(null, tempUploadDir),
         filename: (_req, file, cb) => {
             const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
             cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
         },
     });
+}
 
+function createImageUpload({ field, maxBytes, label }) {
     const upload = multer({
-        storage,
+        storage: createDiskStorage(),
         limits: { fileSize: maxBytes },
         fileFilter: (_req, file, cb) => {
             if (!file.mimetype || !file.mimetype.startsWith('image/')) {
@@ -48,17 +45,9 @@ function createImageUpload({ directory, field, maxBytes, label }) {
     };
 }
 
-function createFieldsImageUpload({ directory, fields, maxBytes, label }) {
-    const storage = multer.diskStorage({
-        destination: (_req, _file, cb) => cb(null, directory),
-        filename: (_req, file, cb) => {
-            const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
-            cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-        },
-    });
-
+function createFieldsImageUpload({ fields, maxBytes, label }) {
     const upload = multer({
-        storage,
+        storage: createDiskStorage(),
         limits: { fileSize: maxBytes },
         fileFilter: (_req, file, cb) => {
             if (!file.mimetype || !file.mimetype.startsWith('image/')) {
@@ -74,28 +63,24 @@ function createFieldsImageUpload({ directory, fields, maxBytes, label }) {
 }
 
 const uploadAvatar = createImageUpload({
-    directory: avatarDir,
     field: 'avatar',
     maxBytes: 2 * 1024 * 1024,
     label: 'Avatar',
 });
 
 const uploadGalleryImage = createImageUpload({
-    directory: galleryDir,
     field: 'image',
     maxBytes: 5 * 1024 * 1024,
     label: 'Gallery image',
 });
 
 const uploadAboutImage = createImageUpload({
-    directory: aboutDir,
     field: 'storyImage',
     maxBytes: 5 * 1024 * 1024,
     label: 'About story image',
 });
 
 const uploadHomeImages = createFieldsImageUpload({
-    directory: homeDir,
     fields: [
         { name: 'logo', maxCount: 1 },
         { name: 'heroImage', maxCount: 1 },
@@ -109,8 +94,5 @@ module.exports = {
     uploadGalleryImage,
     uploadAboutImage,
     uploadHomeImages,
-    avatarDir,
-    galleryDir,
-    aboutDir,
-    homeDir,
+    tempUploadDir,
 };

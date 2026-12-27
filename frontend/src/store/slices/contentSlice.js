@@ -112,7 +112,16 @@ function unwrapGalleryItem(data) {
 
 function fromPreviewGallery(items) {
   if (!Array.isArray(items)) return []
-  return items.map(toGalleryItem).filter((item) => item?.id && item.image.startsWith('/uploads/'))
+  return items
+    .map(toGalleryItem)
+    .filter(
+      (item) =>
+        item?.id &&
+        item.image &&
+        (item.image.startsWith('/uploads/') ||
+          item.image.startsWith('http://') ||
+          item.image.startsWith('https://')),
+    )
 }
 
 function loadPreview() {

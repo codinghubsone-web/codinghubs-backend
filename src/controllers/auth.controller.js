@@ -1,17 +1,13 @@
-const fs = require('fs');
-const path = require('path');
 const asyncHandler = require("../utils/asyncHandler");
 const ApiError = require("../utils/ApiError");
 const ApiResponse = require("../utils/ApiResponse")
 const { userService, emailService, tokenService } = require("../services");
-const { avatarDir } = require('../middlewares/upload.middleware');
-
-function removeAvatarFile(avatarPath) {
-  if (!avatarPath || !avatarPath.startsWith('/uploads/avatars/')) return;
-  const filename = path.basename(avatarPath);
-  const fullPath = path.join(avatarDir, filename);
-  fs.unlink(fullPath, () => {});
-}
+const {
+  uploadToCloudinary,
+  deleteFromCloudinary,
+  deleteLocalFile,
+  resolveMulterPath,
+} = require('../utils/cloudinary');
 
 function publicUser(user) {
   const data = typeof user.toObject === 'function' ? user.toObject() : { ...user };
@@ -242,17 +238,28 @@ const updateProfile = asyncHandler(async (req, res) => {
   }
 
   const update = { fullName, email, countryCode, phone };
-  if (req.file) {
-    update.avatar = `/uploads/avatars/${req.file.filename}`;
-    if (user.avatar && user.avatar !== update.avatar) {
-      removeAvatarFile(user.avatar);
-    }
-  }
+  const localPath = resolveMulterPath(req.file);
+  let avatarUrl = '';
 
-  const nextUser = await userService.updateUser(user._id, update);
-  res
-    .status(200)
-    .json(new ApiResponse(200, { user: publicUser(nextUser) }, "Profile updated successfully"));
+  try {
+    if (req.file) {
+      const uploaded = await uploadToCloudinary(localPath, 'coding-hubs/avatars');
+      avatarUrl = uploaded.url;
+      update.avatar = avatarUrl;
+    }
+
+    const nextUser = await userService.updateUser(user._id, update);
+    if (avatarUrl && user.avatar && user.avatar !== avatarUrl) {
+      await deleteFromCloudinary(user.avatar);
+    }
+    res
+      .status(200)
+      .json(new ApiResponse(200, { user: publicUser(nextUser) }, "Profile updated successfully"));
+  } catch (error) {
+    deleteLocalFile(localPath);
+    if (avatarUrl) await deleteFromCloudinary(avatarUrl);
+    throw error;
+  }
 });
 
 const logout = asyncHandler(async (req, res) => {
