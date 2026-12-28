@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { courseApi } from '@/api/courseApi'
+import { partnerApi } from '@/api/partnerApi'
 import Alert from '@/components/common/Alert'
 import Icon from '@/components/common/Icon'
 import ConfirmDialog from '@/components/courses/ConfirmDialog'
@@ -11,6 +12,20 @@ import { formatDate } from '@/utils/format'
 
 const PAGE_SIZE = 20
 
+async function fetchAllPages(listFn, key) {
+  const collected = []
+  let nextPage = 1
+  let hasNextPage = true
+  while (hasNextPage && nextPage <= 10) {
+    const data = await listFn({ page: nextPage, limit: 100 })
+    const batch = Array.isArray(data?.[key]) ? data[key] : []
+    collected.push(...batch)
+    hasNextPage = Boolean(data?.pagination?.hasNextPage) && batch.length > 0
+    nextPage += 1
+  }
+  return collected
+}
+
 export default function StudentList() {
   const dispatch = useAppDispatch()
   const { items, pagination, status, request, error } = useAppSelector((state) => state.students)
@@ -18,12 +33,14 @@ export default function StudentList() {
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const [courseId, setCourseId] = useState('')
+  const [referenceId, setReferenceId] = useState('')
   const [courses, setCourses] = useState([])
+  const [partners, setPartners] = useState([])
   const loadMoreRef = useRef(null)
   const loadingRef = useRef(false)
   const loading = status === 'loading' && request.startsWith('students/fetchAll')
   const deleting = status === 'loading' && request.startsWith('students/delete')
-  const filtering = Boolean(query.trim() || courseId)
+  const filtering = Boolean(query.trim() || courseId || referenceId)
   const loadingMore = loading && items.length > 0
 
   useEffect(() => {
@@ -32,29 +49,35 @@ export default function StudentList() {
 
   useEffect(() => {
     let cancelled = false
-    async function loadCourses() {
-      const collected = []
-      let nextPage = 1
-      let hasNextPage = true
-      while (hasNextPage && nextPage <= 10) {
-        const data = await courseApi.list({ page: nextPage, limit: 100 })
-        const batch = Array.isArray(data?.courses) ? data.courses : []
-        collected.push(...batch)
-        hasNextPage = Boolean(data?.pagination?.hasNextPage) && batch.length > 0
-        nextPage += 1
-      }
+    async function loadFilters() {
+      const [courseItems, partnerItems] = await Promise.all([
+        fetchAllPages(courseApi.list, 'courses'),
+        fetchAllPages(partnerApi.list, 'partners'),
+      ])
       if (cancelled) return
       setCourses(
-        collected
+        courseItems
           .map((course) => ({
             id: String(course.id || course._id || ''),
             title: course.title || 'Untitled course',
           }))
           .filter((course) => course.id),
       )
+      setPartners(
+        partnerItems
+          .map((partner) => ({
+            id: String(partner.id || partner._id || ''),
+            name: partner.name || 'Partner',
+            partnerId: partner.partnerId || '',
+          }))
+          .filter((partner) => partner.id),
+      )
     }
-    loadCourses().catch(() => {
-      if (!cancelled) setCourses([])
+    loadFilters().catch(() => {
+      if (!cancelled) {
+        setCourses([])
+        setPartners([])
+      }
     })
     return () => {
       cancelled = true
@@ -65,12 +88,20 @@ export default function StudentList() {
     dispatch(clearStudentFeedback())
     const timer = window.setTimeout(
       () => {
-        dispatch(fetchStudents({ page, limit: PAGE_SIZE, search: query.trim(), course: courseId }))
+        dispatch(
+          fetchStudents({
+            page,
+            limit: PAGE_SIZE,
+            search: query.trim(),
+            course: courseId,
+            reference: referenceId,
+          }),
+        )
       },
       query.trim() ? 300 : 0,
     )
     return () => window.clearTimeout(timer)
-  }, [dispatch, page, query, courseId])
+  }, [dispatch, page, query, courseId, referenceId])
 
   useEffect(() => {
     const node = loadMoreRef.current
@@ -113,8 +144,8 @@ export default function StudentList() {
         </Link>
       </div>
 
-      <div className="flex flex-nowrap items-center gap-3">
-        <label className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="min-w-0 flex-1 basis-full sm:basis-0">
           <span className="sr-only">Search students</span>
           <input
             value={query}
@@ -126,7 +157,7 @@ export default function StudentList() {
             }}
           />
         </label>
-        <label className="w-72 shrink-0">
+        <label className="w-full sm:w-56 shrink-0">
           <span className="sr-only">Filter by course</span>
           <select
             value={courseId}
@@ -140,6 +171,24 @@ export default function StudentList() {
             {courses.map((course) => (
               <option key={course.id} value={course.id}>
                 {course.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="w-full sm:w-56 shrink-0">
+          <span className="sr-only">Filter by reference</span>
+          <select
+            value={referenceId}
+            className="h-11 w-full rounded-lg border border-line bg-white px-3 text-sm text-heading outline-none transition focus:border-logo focus:ring-4 focus:ring-logo/15"
+            onChange={(event) => {
+              setReferenceId(event.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">All references</option>
+            {partners.map((partner) => (
+              <option key={partner.id} value={partner.id}>
+                {partner.partnerId ? `${partner.name} · ${partner.partnerId}` : partner.name}
               </option>
             ))}
           </select>
@@ -225,7 +274,7 @@ export default function StudentList() {
             </h3>
             <p className="mt-1 text-sm text-muted">
               {filtering
-                ? 'Try another name, student ID, email, contact, or course.'
+                ? 'Try another name, student ID, email, contact, course, or reference.'
                 : 'Add a student with course, contact details, and semester fees.'}
             </p>
           </div>
