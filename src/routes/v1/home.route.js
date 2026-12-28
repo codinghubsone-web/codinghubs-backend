@@ -11,4 +11,12 @@ router
     .get(homeController.getHome)
     .put(auth, uploadHomeImages, validate(homeValidation.updateHomeValidation), homeController.updateHome);
 
+router.route('/health-check').get((_, res)=>{
+    return res.status(200).json({
+        message:'API is running',
+        status: true,
+        timestamp: new Date().toISOString(),
+    })
+});
+
 module.exports = router;

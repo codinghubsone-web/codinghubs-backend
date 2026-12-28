@@ -2,9 +2,12 @@ const Joi = require("joi");
 
 const registerValidation = {
   body: Joi.object().keys({
-    name: Joi.string().required(),
+    fullName: Joi.string().required(),
     email: Joi.string().email().required(),
     password: Joi.string().min(8).required(),
+    role: Joi.string().valid('user', 'admin').optional(),
+    countryCode: Joi.string().allow('').optional(),
+    phone: Joi.string().allow('').optional(),
   }),
 };
 
