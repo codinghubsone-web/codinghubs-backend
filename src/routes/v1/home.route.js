@@ -13,8 +13,6 @@ router
 
 router.route('/health-check').get((_, res)=>{
     return res.status(200).json({
-        message:'API is running',
-        status: true,
         timestamp: new Date().toISOString(),
     })
 });
