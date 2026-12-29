@@ -11,6 +11,11 @@ const createResponseValidation = {
             then: Joi.required(),
             otherwise: Joi.optional(),
         }),
+        university: Joi.string().when('responseType', {
+            is: 'registration',
+            then: Joi.required(),
+            otherwise: Joi.optional(),
+        }),
         qualification: Joi.string().when('responseType', {
             is: 'registration',
             then: Joi.required(),
@@ -28,6 +33,7 @@ const updateResponseValidation = {
         phone: Joi.string().optional(),
         message: Joi.string().optional(),
         course: Joi.string().optional(),
+        university: Joi.string().optional(),
         qualification: Joi.string().optional(),
         referenceId: Joi.string().optional(),
         responseType: Joi.string().valid('enquiry', 'registration', 'general').optional(),

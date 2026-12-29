@@ -24,6 +24,13 @@ const responseSchema = new mongoose.Schema({
             return this.responseType === 'registration';
         },
     },
+    university: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'University',
+        required: function () {
+            return this.responseType === 'registration';
+        },
+    },
     qualification: {
         type: String,
         trim: true,

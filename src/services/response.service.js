@@ -1,10 +1,11 @@
-const { Response, Course } = require('../model');
+const { Response, Course, University } = require('../model');
 const ApiError = require('../utils/ApiError');
 const { isValidObjectId } = require('mongoose');
 const notificationService = require('./notification.service');
 const emailService = require('./email.service');
 
 const populateCourse = { path: 'course', select: 'title fees' };
+const populateUniversity = { path: 'university', select: 'name type logo educationType' };
 const allowedTypes = ['enquiry', 'registration', 'general'];
 
 const createResponse = async (responseData) => {
@@ -12,16 +13,27 @@ const createResponse = async (responseData) => {
         if (!responseData.course || !isValidObjectId(responseData.course)) {
             throw new ApiError(400, 'Valid course ID is required for registration');
         }
+        if (!responseData.university || !isValidObjectId(responseData.university)) {
+            throw new ApiError(400, 'Valid university ID is required for registration');
+        }
         if (!responseData.qualification || !String(responseData.qualification).trim()) {
             throw new ApiError(400, 'Qualification is required for registration');
         }
-        const course = await Course.findById(responseData.course);
+        const [course, university] = await Promise.all([
+            Course.findById(responseData.course).select('_id'),
+            University.findById(responseData.university).select('_id'),
+        ]);
         if (!course) {
             throw new ApiError(400, 'Course not found');
         }
+        if (!university) {
+            throw new ApiError(400, 'University not found');
+        }
     }
     const created = await Response.create(responseData);
-    const newResponse = await Response.findById(created._id).populate(populateCourse);
+    const newResponse = await Response.findById(created._id)
+        .populate(populateCourse)
+        .populate(populateUniversity);
     try {
         await notificationService.createForResponse(newResponse);
     } catch {
@@ -47,17 +59,22 @@ const getAllResponses = async (filter = {}, options = {}) => {
 
     if (filter.search) {
         const regex = { $regex: filter.search, $options: 'i' };
-        const matchingCourses = await Course.find({ title: regex }).select('_id');
+        const [matchingCourses, matchingUniversities] = await Promise.all([
+            Course.find({ title: regex }).select('_id'),
+            University.find({ name: regex }).select('_id'),
+        ]);
         query.$or = [
             { name: regex },
             { email: regex },
             { phone: regex },
             { course: { $in: matchingCourses.map((course) => course._id) } },
+            { university: { $in: matchingUniversities.map((university) => university._id) } },
         ];
     }
 
     const responses = await Response.find(query)
         .populate(populateCourse)
+        .populate(populateUniversity)
         .skip(skip)
         .limit(limit)
         .sort({ createdAt: -1 });
@@ -87,7 +104,7 @@ const getResponseById = async (id) => {
     if (!isValidObjectId(id)) {
         throw new ApiError(400, 'Invalid response ID');
     }
-    const response = await Response.findById(id).populate(populateCourse);
+    const response = await Response.findById(id).populate(populateCourse).populate(populateUniversity);
     if (!response) {
         throw new ApiError(404, 'Response not found');
     }
@@ -109,7 +126,18 @@ const updateResponse = async (id, responseData) => {
     if (!isValidObjectId(id)) {
         throw new ApiError(400, 'Invalid response ID');
     }
-    const response = await Response.findByIdAndUpdate(id, responseData, { new: true }).populate(populateCourse);
+    if (responseData.university) {
+        if (!isValidObjectId(responseData.university)) {
+            throw new ApiError(400, 'Invalid university ID');
+        }
+        const university = await University.findById(responseData.university).select('_id');
+        if (!university) {
+            throw new ApiError(400, 'University not found');
+        }
+    }
+    const response = await Response.findByIdAndUpdate(id, responseData, { new: true })
+        .populate(populateCourse)
+        .populate(populateUniversity);
     if (!response) {
         throw new ApiError(404, 'Response not found');
     }

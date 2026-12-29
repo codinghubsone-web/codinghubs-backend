@@ -27,11 +27,19 @@ function coursePrice(course) {
 export function toResponse(item) {
   if (!item) return null
   const course = item.course && typeof item.course === 'object' ? item.course : null
+  const university = item.university && typeof item.university === 'object' ? item.university : null
   return {
     id: String(item.id || item._id || ''),
     kind: item.responseType || 'general',
     courseId: course ? String(course.id || course._id) : item.course ? String(item.course) : '',
     courseTitle: course?.title || '',
+    universityId: university
+      ? String(university.id || university._id)
+      : item.university
+        ? String(item.university)
+        : '',
+    universityName: university?.name || '',
+    qualification: item.qualification || '',
     price: coursePrice(course),
     userName: item.name || '',
     email: item.email || '',

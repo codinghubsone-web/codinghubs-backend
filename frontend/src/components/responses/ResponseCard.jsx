@@ -18,6 +18,9 @@ export default function ResponseCard({ record }) {
       <h3 className="mt-2 text-lg font-semibold leading-snug text-heading">
         {record.courseTitle || 'Course not selected'}
       </h3>
+      {record.universityName ? (
+        <p className="mt-1 text-sm text-muted">{record.universityName}</p>
+      ) : null}
       <div className="mt-4 border-t border-line pt-4">
         <p className="text-sm font-semibold text-heading">{record.userName}</p>
         <p className="mt-1 text-sm text-muted">{record.email}</p>

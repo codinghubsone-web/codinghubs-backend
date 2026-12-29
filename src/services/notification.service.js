@@ -10,14 +10,21 @@ function copyForResponse(response) {
     const name = response.name || 'A student';
     const courseTitle =
         response.course && typeof response.course === 'object' ? response.course.title || '' : '';
+    const universityName =
+        response.university && typeof response.university === 'object'
+            ? response.university.name || ''
+            : '';
     const type = ['registration', 'enquiry', 'general'].includes(response.responseType)
         ? response.responseType
         : 'general';
 
     if (type === 'registration') {
+        const target = [courseTitle, universityName].filter(Boolean).join(' at ');
         return {
             title: 'New course registration',
-            message: courseTitle ? `${name} registered for ${courseTitle}.` : `${name} submitted a course registration.`,
+            message: target
+                ? `${name} registered for ${target}.`
+                : `${name} submitted a course registration.`,
             type,
         };
     }

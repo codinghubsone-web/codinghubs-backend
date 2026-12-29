@@ -46,6 +46,8 @@ export default function ResponseDetails() {
   const courseTitle = record.courseTitle || 'Course not selected'
   const fields = [
     { label: 'Course', value: courseTitle },
+    { label: 'University', value: record.universityName || 'University not selected' },
+    { label: 'Qualification', value: record.qualification || '—' },
     { label: 'Price', value: formatInr(record.price) },
     { label: 'Name', value: record.userName },
     { label: 'Email', value: record.email },
