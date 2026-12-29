@@ -6,6 +6,7 @@ import contentReducer, { saveContentPreview } from '@/store/slices/contentSlice'
 import partnersReducer from '@/store/slices/partnersSlice'
 import studentsReducer from '@/store/slices/studentsSlice'
 import reviewsReducer from '@/store/slices/reviewsSlice'
+import universitiesReducer from '@/store/slices/universitiesSlice'
 import responsesReducer from '@/store/slices/responsesSlice'
 import notificationsReducer from '@/store/slices/notificationsSlice'
 import dashboardReducer from '@/store/slices/dashboardSlice'
@@ -19,6 +20,7 @@ export const store = configureStore({
     partners: partnersReducer,
     students: studentsReducer,
     reviews: reviewsReducer,
+    universities: universitiesReducer,
     content: contentReducer,
     responses: responsesReducer,
     notifications: notificationsReducer,

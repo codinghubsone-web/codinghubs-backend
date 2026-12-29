@@ -19,6 +19,8 @@ import StudentFormPage from '@/pages/students/StudentFormPage'
 import StudentDetails from '@/pages/students/StudentDetails'
 import ReviewList from '@/pages/reviews/ReviewList'
 import ReviewFormPage from '@/pages/reviews/ReviewFormPage'
+import UniversityList from '@/pages/universities/UniversityList'
+import UniversityFormPage from '@/pages/universities/UniversityFormPage'
 import Profile from '@/pages/profile/Profile'
 import EditProfile from '@/pages/profile/EditProfile'
 import ChangePassword from '@/pages/profile/ChangePassword'
@@ -80,6 +82,9 @@ export default function AppRoutes() {
           <Route path={paths.reviews} element={<ReviewList />} />
           <Route path={paths.reviewNew} element={<ReviewFormPage />} />
           <Route path="/reviews/:id/edit" element={<ReviewFormPage />} />
+          <Route path={paths.universities} element={<UniversityList />} />
+          <Route path={paths.universityNew} element={<UniversityFormPage />} />
+          <Route path="/universities/:id/edit" element={<UniversityFormPage />} />
           <Route path={paths.profile} element={<Profile />} />
           <Route path={paths.profileEdit} element={<EditProfile />} />
           <Route path={paths.changePassword} element={<ChangePassword />} />

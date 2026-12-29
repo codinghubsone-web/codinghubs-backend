@@ -89,10 +89,17 @@ const uploadHomeImages = createFieldsImageUpload({
     label: 'Home image',
 });
 
+const uploadUniversityLogo = createImageUpload({
+    field: 'logo',
+    maxBytes: 5 * 1024 * 1024,
+    label: 'University logo',
+});
+
 module.exports = {
     uploadAvatar,
     uploadGalleryImage,
     uploadAboutImage,
     uploadHomeImages,
+    uploadUniversityLogo,
     tempUploadDir,
 };

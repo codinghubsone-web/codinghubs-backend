@@ -32,5 +32,8 @@ export const endpoints = {
   student: (id) => `/student/${id}`,
   reviews: '/review',
   review: (id) => `/review/${id}`,
+  universities: '/university',
+  university: (id) => `/university/${id}`,
+  universityFeatured: (id) => `/university/featured/${id}`,
   dashboard: '/dashboard',
 }

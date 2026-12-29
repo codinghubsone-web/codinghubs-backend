@@ -38,6 +38,12 @@ export const adminNavigation = [
     description: 'Student reviews and ratings',
   },
   {
+    label: 'Universities',
+    to: paths.universities,
+    icon: 'universities',
+    description: 'Partner universities',
+  },
+  {
     label: 'Responses',
     to: '/responses',
     icon: 'inbox',

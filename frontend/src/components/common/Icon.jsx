@@ -61,6 +61,17 @@ const icons = {
       <path d="m12 3 2.2 4.5 5 .7-3.6 3.5.9 5L12 14.4 7.5 16.7l.9-5L4.8 8.2l5-.7L12 3Z" />
     </>
   ),
+  universities: (
+    <>
+      <path d="M3 21h18" />
+      <path d="M5 21V8l7-4 7 4v13" />
+      <path d="M9 21v-6h6v6" />
+      <path d="M9 10h.01" />
+      <path d="M15 10h.01" />
+      <path d="M12 10h.01" />
+      <path d="M12 14h.01" />
+    </>
+  ),
   user: (
     <>
       <circle cx="12" cy="8" r="3.2" />

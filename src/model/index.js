@@ -10,3 +10,4 @@ module.exports.Home = require('./home.model');
 module.exports.Gallery = require('./gallery.model');
 module.exports.Notification = require('./notification.model');
 module.exports.Review = require('./review.model');
+module.exports.University = require('./university.model');

@@ -22,6 +22,9 @@ export const paths = {
   reviews: '/reviews',
   reviewNew: '/reviews/new',
   reviewEdit: (id) => `/reviews/${id}/edit`,
+  universities: '/universities',
+  universityNew: '/universities/new',
+  universityEdit: (id) => `/universities/${id}/edit`,
   profile: '/profile',
   profileEdit: '/profile/edit',
   changePassword: '/profile/change-password',
@@ -53,6 +56,8 @@ export const pageTitles = {
   [paths.studentNew]: 'Add student',
   [paths.reviews]: 'Reviews',
   [paths.reviewNew]: 'Add review',
+  [paths.universities]: 'Universities',
+  [paths.universityNew]: 'Add university',
   [paths.profile]: 'Profile',
   [paths.profileEdit]: 'Edit profile',
   [paths.changePassword]: 'Change password',
@@ -77,6 +82,7 @@ export function resolvePageTitle(pathname) {
   if (/^\/students\/[^/]+\/edit$/.test(pathname)) return 'Edit student'
   if (/^\/students\/[^/]+$/.test(pathname)) return 'Student details'
   if (/^\/reviews\/[^/]+\/edit$/.test(pathname)) return 'Edit review'
+  if (/^\/universities\/[^/]+\/edit$/.test(pathname)) return 'Edit university'
   if (/^\/responses\/(registrations|enquiries|general)\/[^/]+$/.test(pathname)) return 'Response details'
   if (/^\/content\/gallery\/[^/]+\/edit$/.test(pathname)) return 'Edit image'
   return 'Coding Hubs Institute'
